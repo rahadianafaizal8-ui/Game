@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ular Tangga</title>
+<meta name="claude:search" content="Game ular tangga (snakes and ladders) 10x10 untuk dua pemain. Dimainkan online antar dua HP lewat kode salin-tempel tanpa server (WebRTC), atau berdua di satu HP. Papan hijau ala hutan dengan ular warna-warni dan tangga kayu.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#e6f2dc;--fg:#12332a;--card:#ffffff;--mut:#4d6b5f;--acc:#ffc83d;--p0:#ff5d4a;--p1:#2f8bff;--line:#b9d6a6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d2a22;--fg:#eaf5ea;--card:#15392f;--mut:#9ec1b1;--line:#24574a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d2a22;--fg:#eaf5ea;--card:#15392f;--mut:#9ec1b1;--line:#24574a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Fredoka',system-ui,sans-serif;min-height:100vh}
+main{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:2.4rem;margin:8px 0 4px;font-weight:700;letter-spacing:-.5px}
+p{color:var(--mut);line-height:1.5;margin:0 0 14px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;border:2px solid var(--line)}
+button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:13px 18px;background:var(--acc);color:#2b2100;cursor:pointer;width:100%;margin-top:8px;font-size:1rem}
+button.alt{background:transparent;color:var(--fg);border:2px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+textarea{width:100%;height:84px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg);font:12px monospace;padding:8px;resize:none}
+.step{font-weight:600;margin:0 0 6px}
+.row{display:flex;gap:8px}.row button{margin-top:6px}
+#board{width:100%;display:block;border-radius:14px;border:3px solid var(--line);background:#cfe8b8}
+.pawn{transition:transform .35s ease-in-out}
+.players{display:flex;gap:8px;margin-bottom:10px}
+.pl{flex:1;padding:8px 10px;border-radius:12px;border:3px solid transparent;background:var(--card);font-weight:600;display:flex;align-items:center;gap:8px;font-size:.95rem}
+.pl i{width:16px;height:16px;border-radius:50%;display:inline-block;flex:none}
+.pl.on{border-color:var(--acc)}
+.ctl{display:flex;align-items:center;gap:12px;margin-top:10px}
+#dice{font-size:4rem;line-height:1;width:76px;text-align:center;flex:none;color:var(--fg)}
+#msg{min-height:3em;color:var(--mut);margin:8px 0 0}
+#toast{color:var(--p0);font-weight:600;min-height:1.4em}
+@media(prefers-reduced-motion:reduce){.pawn{transition:none}}
+input{width:100%;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg);padding:12px;font:700 1.8rem Fredoka,system-ui,sans-serif;text-align:center;letter-spacing:4px;text-transform:uppercase}
+input:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+.ok{color:#1c8a4a;font-weight:600}.er{color:var(--p0);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<section id="menu">
+<h1>Ular Tangga 🐍</h1>
+<p>Main berdua dari dua HP. Satu HP mengetik kode lobi buatannya sendiri, HP lain mengetik kode yang sama.</p>
+<button id="bHost">Buat permainan</button>
+<button id="bJoin" class="alt">Gabung permainan</button>
+<button id="bLocal" class="alt">Main berdua di satu HP</button>
+</section>
+
+<section id="hostPane" hidden>
+<h1>Buat permainan</h1>
+<div class="card">
+<p class="step">Ketik kode lobi bebas (4–10 huruf/angka), lalu beri tahu temanmu</p>
+<input id="hc" maxlength="10" placeholder="mis. ULAR7" autocomplete="off" autocapitalize="characters">
+<button id="hopen">Buka lobi</button>
+<p id="hst" style="margin:10px 0 0"></p>
+</div>
+<button id="hm" class="alt">Cara manual (kode panjang)</button>
+<div id="hman" hidden>
+<div class="card">
+<p class="step">1. Salin kode ini, kirim ke HP teman (WhatsApp, dll)</p>
+<textarea id="c1" readonly placeholder="Membuat kode..."></textarea>
+<button id="cp1">Salin kode</button>
+</div>
+<div class="card">
+<p class="step">2. Tempel kode balasan dari teman</p>
+<textarea id="i1" placeholder="Tempel kode balasan di sini"></textarea>
+<div class="row"><button id="ps1" class="alt">Tempel</button><button id="ok1">Sambungkan</button></div>
+</div>
+</div>
+<button class="alt" data-back>Kembali</button>
+</section>
+
+<section id="joinPane" hidden>
+<h1>Gabung permainan</h1>
+<div class="card">
+<p class="step">Ketik kode lobi dari pembuat permainan</p>
+<input id="jcode" maxlength="10" placeholder="KODE" autocomplete="off" autocapitalize="characters">
+<button id="jgo">Gabung</button>
+<p id="jst" style="margin:10px 0 0"></p>
+</div>
+<button id="jm" class="alt">Cara manual (kode panjang)</button>
+<div id="jman" hidden>
+<div class="card">
+<p class="step">1. Tempel kode dari pembuat permainan</p>
+<textarea id="i2" placeholder="Tempel kode di sini"></textarea>
+<div class="row"><button id="ps2" class="alt">Tempel</button><button id="ok2">Buat balasan</button></div>
+</div>
+<div class="card" id="ans" hidden>
+<p class="step">2. Salin kode balasan, kirim kembali ke pembuat</p>
+<textarea id="c2" readonly></textarea>
+<button id="cp2">Salin kode</button>
+<p style="margin-top:10px">Permainan mulai otomatis setelah temanmu menyambungkan.</p>
+</div>
+</div>
+<button class="alt" data-back>Kembali</button>
+</section>
+
+<section id="game" hidden>
+<div class="players"><div class="pl" id="pl0"><i style="background:var(--p0)"></i><span></span></div><div class="pl" id="pl1"><i style="background:var(--p1)"></i><span></span></div></div>
+<svg id="board" viewBox="0 0 100 106" role="img" aria-label="Papan ular tangga"></svg>
+<div class="ctl"><div id="dice" aria-live="polite">⚀</div><button id="roll" style="margin:0">Lempar dadu</button></div>
+<p id="msg"></p>
+<div id="toast"></div>
+<button id="again" class="alt" hidden>Main lagi</button>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
+const SN={27:5,40:3,43:18,54:31,66:45,89:53,95:75,99:41},LD={4:25,13:46,33:49,42:63,50:69,62:81,74:92},JUMP={...SN,...LD};
+const COL=['#ff5d4a','#2f8bff'],SC=['#7b3fe4','#e0408f','#12a594','#e8741a'];
+let mode='',pc,dc,S,busy=false,pawns=[];
+function xy(n,i){if(n<1)return[(i?60:40),103];const r=Math.floor((n-1)/10);let c=(n-1)%10;if(r%2)c=9-c;return[c*10+5+(i?2.4:-2.4),(9-r)*10+5]}
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||$('#board')).appendChild(e);return e}
+function drawBoard(){const b=$('#board');b.innerHTML='';
+ for(let n=1;n<=100;n++){const r=Math.floor((n-1)/10);let c=(n-1)%10;if(r%2)c=9-c;
+  el('rect',{x:c*10,y:(9-r)*10,width:10,height:10,fill:(r+c)%2?'#cfe8b8':'#aed38f'});
+  const t=el('text',{x:c*10+1,y:(9-r)*10+3.6,'font-size':3,fill:'#1d4a35','font-family':'Fredoka,sans-serif','font-weight':600});t.textContent=n}
+ el('text',{x:50,y:103,'text-anchor':'middle','font-size':3.4,fill:'#4d6b5f','font-family':'Fredoka,sans-serif'}).textContent='Mulai';
+ for(const a in LD){const[x1,y1]=xy(+a),[x2,y2]=xy(LD[a]),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*1.7,ny=dx/L*1.7;
+  for(const s of[-1,1])el('line',{x1:x1+s*nx,y1:y1+s*ny,x2:x2+s*nx,y2:y2+s*ny,stroke:'#9a5a1a','stroke-width':1.1,'stroke-linecap':'round'});
+  for(let d=4;d<L-2;d+=4.5){const t=d/L;el('line',{x1:x1+dx*t-nx,y1:y1+dy*t-ny,x2:x1+dx*t+nx,y2:y1+dy*t+ny,stroke:'#c98a3a','stroke-width':.9,'stroke-linecap':'round'})}}
+ let k=0;for(const a in SN){const[x1,y1]=xy(+a),[x2,y2]=xy(SN[a]),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,w=Math.max(1,Math.round(L/22)),pts=[];
+  for(let i=0;i<=28;i++){const t=i/28,o=Math.sin(t*Math.PI*2*w)*3.2;pts.push((x1+dx*t+nx*o).toFixed(1)+','+(y1+dy*t+ny*o).toFixed(1))}
+  const d='M'+pts.join('L'),c=SC[k++%4];
+  el('path',{d,fill:'none',stroke:'#1b1b2f','stroke-width':3.1,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.85});
+  el('path',{d,fill:'none',stroke:c,'stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'});
+  el('circle',{cx:x1,cy:y1,r:2.6,fill:c,stroke:'#1b1b2f','stroke-width':.6});
+  el('circle',{cx:x1-.9,cy:y1-.6,r:.6,fill:'#fff'});el('circle',{cx:x1+.9,cy:y1-.6,r:.6,fill:'#fff'})}
+ pawns=[0,1].map(i=>{const g=el('g',{class:'pawn'});el('circle',{r:3,fill:COL[i],stroke:'#fff','stroke-width':.9},g);el('circle',{r:1,cx:-.8,cy:-.9,fill:'#fff',opacity:.5},g);return g});
+ setPawn(0,0);setPawn(1,0)}
+function setPawn(i,n){const[x,y]=xy(n,i);pawns[i].style.transform=`translate(${x}px,${y}px)`}
+function names(){const n=['Pemain 1','Pemain 2'];if(mode==='host')n[0]+=' (kamu)';if(mode==='guest')n[1]+=' (kamu)';[0,1].forEach(i=>$('#pl'+i+' span').textContent=n[i]);return n}
+function ui(){const n=names();[0,1].forEach(i=>$('#pl'+i).classList.toggle('on',S.over<0&&S.turn===i));
+ const mine=mode==='local'||(mode==='host'&&S.turn===0)||(mode==='guest'&&S.turn===1);
+ $('#roll').disabled=S.over>=0||!mine||busy;$('#roll').textContent=S.over>=0?'Selesai':mine?'Lempar dadu':'Giliran '+n[S.turn]+'...';
+ $('#again').hidden=S.over<0}
+function newGame(){S={pos:[0,0],turn:0,over:-1};busy=false;if(pawns.length){setPawn(0,0);setPawn(1,0)}$('#msg').textContent='Pemain 1 mulai dulu.';$('#dice').textContent='⚀';ui()}
+function start(){['menu','hostPane','joinPane'].forEach(i=>$('#'+i).hidden=true);$('#game').hidden=false;drawBoard();newGame()}
+function doRoll(who){if(S.over>=0||who!==S.turn||busy)return;const d=1+Math.floor(Math.random()*6),p=S.pos[who],mid=p+d>100?p:p+d,fin=JUMP[mid]||mid;
+ S.pos[who]=fin;if(fin===100)S.over=who;else S.turn=1-who;
+ const ev={t:'ev',who,d,mid,pos:[...S.pos],turn:S.turn,over:S.over};play(ev);send(ev)}
+function play(ev){busy=true;S={pos:ev.pos,turn:ev.turn,over:ev.over};const n=names(),f='⚀⚁⚂⚃⚄⚅',D=$('#dice');let k=0;ui();
+ const iv=setInterval(()=>D.textContent=f[Math.floor(Math.random()*6)],70);
+ setTimeout(()=>{clearInterval(iv);D.textContent=f[ev.d-1];const before=ev.pos[ev.who];setPawn(ev.who,ev.mid);
+  const mv=ev.mid===before&&!JUMP[ev.mid]&&ev.mid!==ev.pos[ev.who];
+  setTimeout(()=>{setPawn(ev.who,ev.pos[ev.who]);const w=n[ev.who].replace(' (kamu)','');let m=w+' dapat '+ev.d+'.';
+   if(ev.mid!==ev.pos[ev.who])m+=SN[ev.mid]?' Dimakan ular! Turun ke '+SN[ev.mid]+'.':' Naik tangga ke '+LD[ev.mid]+'!';
+   if(ev.over>=0)m=w+' menang! 🎉';$('#msg').textContent=m;busy=false;ui()},ev.mid!==ev.pos[ev.who]?650:50)},550)}
+$('#roll').onclick=()=>{if(mode==='guest')send({t:'roll'});else doRoll(mode==='local'?S.turn:0)};
+$('#again').onclick=()=>{newGame();send({t:'reset'})};
+function onMsg(m){if(m.t==='roll'&&mode==='host')doRoll(1);else if(m.t==='ev'&&mode==='guest')play(m);else if(m.t==='reset')newGame()}
+// koneksi WebRTC tanpa server: kode disalin-tempel manual
+const cfg={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const enc=d=>btoa(unescape(encodeURIComponent(JSON.stringify(d)))),dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/\s/g,'')))));
+const gather=p=>new Promise(r=>{if(p.iceGatheringState==='complete')return r();p.onicegatheringstatechange=()=>p.iceGatheringState==='complete'&&r();setTimeout(r,4000)});
+const send=o=>{if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o))};
+function wire(c){dc=c;c.onopen=()=>start();c.onmessage=e=>onMsg(JSON.parse(e.data));c.onclose=()=>{$('#toast').textContent='Koneksi terputus. Muat ulang halaman untuk mulai lagi.';if(S)$('#roll').disabled=true}}
+function show(id){['menu','hostPane','joinPane'].forEach(i=>$('#'+i).hidden=i!==id)}
+function bad(m){alert&&0;$('#toast')&&0;window.setTimeout(()=>{},0);const t=document.createElement('p');t.style.color='var(--p0)';t.textContent=m;document.activeElement.parentElement.appendChild(t);setTimeout(()=>t.remove(),3500)}
+$('#bHost').onclick=()=>{mode='host';show('hostPane')};
+$('#ok1').onclick=async()=>{try{await pc.setRemoteDescription(dec($('#i1').value));$('#ok1').textContent='Menyambungkan...'}catch(e){bad('Kode balasan tidak valid. Salin ulang dari HP teman.')}};
+$('#bJoin').onclick=()=>{mode='guest';show('joinPane')};
+$('#ok2').onclick=async()=>{try{const o=dec($('#i2').value);pc=new RTCPeerConnection(cfg);pc.ondatachannel=e=>wire(e.channel);await pc.setRemoteDescription(o);await pc.setLocalDescription(await pc.createAnswer());$('#ok2').textContent='Membuat...';await gather(pc);$('#c2').value=enc(pc.localDescription);$('#ans').hidden=false;$('#ok2').textContent='Buat balasan'}catch(e){bad('Gagal: '+(e&&e.message||'kode tidak valid')+'. Coba buka di Chrome.')}};
+$('#hm').onclick=async()=>{$('#hman').hidden=false;$('#hm').hidden=true;const t=$('#c1');
+ try{if(!window.RTCPeerConnection)throw new Error('Browser ini tidak mendukung koneksi langsung. Buka di Chrome.');pc=new RTCPeerConnection(cfg);wire(pc.createDataChannel('g'));await pc.setLocalDescription(await pc.createOffer());await gather(pc);t.value=enc(pc.localDescription)}
+ catch(e){t.value='';t.placeholder='Gagal membuat kode: '+(e&&e.message||e)}};
+$('#jm').onclick=()=>{$('#jman').hidden=false;$('#jm').hidden=true};
+// lobi dengan kode ketikan sendiri (papan pesan ntfy.sh hanya untuk saling bertemu)
+const NT='https://ntfy.sh/ulartangga-';
+const post=(t,o)=>fetch(NT+t,{method:'POST',body:JSON.stringify(o)});
+const slim=d=>({type:d.type,sdp:d.sdp.split('\r\n').filter(l=>!(l.startsWith('a=candidate')&&(l.includes(' tcp ')||(l.split(' ')[4]||'').includes(':')))).join('\r\n')});
+function listen(t,cb,since){const e=new EventSource(NT+t+'/sse'+(since?'?since='+since:''));e.onmessage=x=>{try{const m=JSON.parse(x.data);if(m.event==='message')cb(JSON.parse(m.message))}catch(y){}};return e}
+const clean=v=>v.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+let es,hcode='',seen={};
+$('#hopen').onclick=()=>{const c=clean($('#hc').value),st=$('#hst');
+ if(c.length<4){st.className='er';st.textContent='Kode minimal 4 huruf atau angka';return}
+ if(es)return;if(!window.RTCPeerConnection){st.className='er';st.textContent='Buka di Chrome';return}
+ hcode=c;$('#hc').value=c;$('#hc').readOnly=true;$('#hopen').disabled=true;$('#hopen').textContent='Lobi terbuka ✓';
+ st.className='ok';st.textContent='Beri tahu temanmu kode '+c+'. Game mulai otomatis saat dia bergabung.';
+ try{es=listen(c+'-in',onJoin)}catch(x){st.className='er';st.textContent='Tidak bisa terhubung ke server pesan. Pakai cara manual.'}};
+async function onJoin(m){if(!m||!m.id||!m.sdp||seen[m.id])return;seen[m.id]=1;const out=hcode+'-o-'+m.id;
+ if(dc&&dc.readyState==='open'){post(out,{full:1});return}
+ try{const r=new RTCPeerConnection(cfg);pc=r;r.ondatachannel=e=>wire(e.channel);await r.setRemoteDescription(m.sdp);await r.setLocalDescription(await r.createAnswer());await gather(r);await post(out,{sdp:slim(r.localDescription)})}catch(x){}}
+$('#jgo').onclick=async()=>{const c=clean($('#jcode').value),st=$('#jst');
+ const msg=(t,k)=>{st.className=k;st.textContent=t};
+ if(c.length<4)return msg('Ketik kode lobi dulu','er');if(!window.RTCPeerConnection)return msg('Buka di Chrome','er');
+ $('#jgo').disabled=true;$('#jgo').textContent='Menyambung...';msg('','');
+ const gid=Math.random().toString(36).slice(2,8);let done=false,ges;
+ const fail=t=>{if(done)return;done=true;try{ges&&ges.close()}catch(x){}$('#jgo').disabled=false;$('#jgo').textContent='Gabung';msg(t,'er')};
+ try{pc=new RTCPeerConnection(cfg);const ch=pc.createDataChannel('g');wire(ch);const o=ch.onopen;ch.onopen=()=>{done=true;try{ges.close()}catch(x){}o()};
+  ges=listen(c+'-o-'+gid,async m=>{if(m.full)return fail('Lobi sudah penuh');if(m.sdp){try{await pc.setRemoteDescription(m.sdp)}catch(x){fail('Gagal menyambung. Coba lagi.')}}},'2m');
+  await pc.setLocalDescription(await pc.createOffer());await gather(pc);
+  await post(c+'-in',{id:gid,sdp:slim(pc.localDescription)});
+  setTimeout(()=>fail('Pembuat permainan tidak merespons. Cek kodenya dan pastikan lobi sudah dibuka.'),45000)}
+ catch(x){fail('Gagal terhubung ke server pesan. Coba cara manual.')}};
+$('#bLocal').onclick=()=>{mode='local';start()};
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>location.reload());
+async function cp(id,b){const t=$(id);t.select();try{await navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}b.textContent='Tersalin ✓';setTimeout(()=>b.textContent='Salin kode',1600)}
+$('#cp1').onclick=e=>cp('#c1',e.target);$('#cp2').onclick=e=>cp('#c2',e.target);
+const paste=(id)=>async()=>{try{$(id).value=await navigator.clipboard.readText()}catch(e){$(id).focus()}};
+$('#ps1').onclick=paste('#i1');$('#ps2').onclick=paste('#i2');
+</script>
+</body>
+</html>
